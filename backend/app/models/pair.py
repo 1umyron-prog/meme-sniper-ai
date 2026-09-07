@@ -98,3 +98,7 @@ class Pair(Base):
         nullable=True,
         index=True,
     )
+
+    # HTTP timing provenance for the currently stored price; legacy caches are NULL.
+    price_request_started_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)
+    price_observed_at: Mapped[datetime | None] = mapped_column(DateTime, nullable=True)

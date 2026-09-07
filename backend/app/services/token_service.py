@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from backend.app.models.pair import Pair
 from backend.app.models.token import Token
+from backend.app.services.outcome_timing import utc_naive, utcnow
 
 
 def save_pair(
@@ -39,7 +40,17 @@ def save_pair(
             "Pair is missing token address"
         )
 
-    now = datetime.utcnow()
+    now = utcnow()
+    # Receipt time travels with the price through any delayed per-pair writes.
+    # Uninstrumented callers may save a price but cannot certify its freshness.
+    observed = pair_data.get('_price_observed_at')
+    started = pair_data.get('_price_request_started_at')
+    if isinstance(observed, datetime) and isinstance(started, datetime):
+        observed, started = utc_naive(observed), utc_naive(started)
+        if not started <= observed <= now:
+            observed = started = None
+    else:
+        observed = started = None
 
     liquidity = (
         pair_data.get("liquidity")
@@ -204,7 +215,9 @@ def save_pair(
 
         # Critical:
         # only a successful live response reaches here.
-        existing.last_refreshed_at = now
+        existing.last_refreshed_at = observed
+        existing.price_observed_at = observed
+        existing.price_request_started_at = started
 
         db.commit()
         db.refresh(existing)
@@ -254,7 +267,9 @@ def save_pair(
                 "pairCreatedAt"
             )
         ),
-        last_refreshed_at=now,
+        last_refreshed_at=observed,
+        price_observed_at=observed,
+        price_request_started_at=started,
     )
 
     db.add(pair)

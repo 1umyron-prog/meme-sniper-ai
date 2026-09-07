@@ -29,7 +29,7 @@ app = FastAPI(
         "market freshness, entry quality, "
         "and opportunity scanner"
     ),
-    version="0.7.1",
+    version="0.7.2",
 )
 
 
@@ -53,7 +53,7 @@ def root():
     return {
         "name": "MemeSniper AI",
         "status": "online",
-        "version": "0.7.1",
+        "version": "0.7.2",
     }
 
 
@@ -207,23 +207,23 @@ def watchlist(
     """
     Full MemeSniper opportunity ranking.
 
-    Core opportunity score:
-    - Safety
-    - Momentum
-    - Organic attention
-    - Social/web presence
+    Core score:
+    - safety
+    - momentum
+    - organic attention
+    - social/web presence
 
-    Entry-quality adjustments:
-    - Paid promotion
-    - Price extension
-    - Buy/sell imbalance
-    - Liquidity deterioration
-    - Attention-history quality
+    Entry-quality adjustment:
+    - paid promotion
+    - price extension
+    - downside trend
+    - buy/sell imbalance
+    - liquidity deterioration
+    - attention history
 
     Stale market data is excluded by default.
 
-    Scores are screening signals.
-    They are not predictions or guarantees.
+    Scores are screening signals, not guarantees.
     """
 
     # ======================================================
@@ -308,11 +308,14 @@ def watchlist(
             continue
 
         if live_pairs:
-            candidate_pairs = live_pairs
+            candidate_pairs = (
+                live_pairs
+            )
 
         else:
-            # Used only when include_stale=true.
-            candidate_pairs = pairs
+            candidate_pairs = (
+                pairs
+            )
 
         # --------------------------------------------------
         # BEST ELIGIBLE PAIR
@@ -325,9 +328,9 @@ def watchlist(
                 or 0,
         )
 
-        # --------------------------------------------------
-        # MARKET DATA FRESHNESS STATUS
-        # --------------------------------------------------
+        # ==================================================
+        # MARKET DATA FRESHNESS
+        # ==================================================
 
         if (
             best_pair.last_refreshed_at
@@ -368,9 +371,9 @@ def watchlist(
                     "STALE"
                 )
 
-        # --------------------------------------------------
+        # ==================================================
         # LIQUIDITY FILTER
-        # --------------------------------------------------
+        # ==================================================
 
         liquidity = (
             best_pair.liquidity_usd
@@ -536,7 +539,9 @@ def watchlist(
             )
 
         else:
-            popularity_score = None
+            popularity_score = (
+                None
+            )
 
             popularity_level = (
                 "UNKNOWN"
@@ -585,7 +590,9 @@ def watchlist(
             attention.history_status
             == "NO_DATA"
         ):
-            attention_score = None
+            attention_score = (
+                None
+            )
 
             organic_attention_score = (
                 None
@@ -768,11 +775,13 @@ def watchlist(
             )
 
         else:
-            normalized_score = 0
+            normalized_score = (
+                0
+            )
 
-        # --------------------------------------------------
+        # ==================================================
         # DATA COVERAGE
-        # --------------------------------------------------
+        # ==================================================
 
         data_coverage = round(
             available_weight,
@@ -794,7 +803,7 @@ def watchlist(
         )
 
         # ==================================================
-        # ENTRY-QUALITY ADJUSTMENTS
+        # ENTRY-QUALITY ADJUSTMENT
         # ==================================================
 
         adjustment = (
@@ -1092,6 +1101,9 @@ def watchlist(
             # MARKET
             # ----------------------------------------------
 
+            "price_usd":
+                best_pair.price_usd,
+
             "liquidity_usd":
                 best_pair.liquidity_usd,
 
@@ -1299,22 +1311,40 @@ def watchlist_compact(
     """
     Compact live opportunity view.
 
-    This endpoint uses the exact same ranking engine as
-    /watchlist, but returns only the most useful fields.
+    Uses the same ranking engine as /watchlist
+    but returns only the most useful fields.
     """
 
     full_result = watchlist(
-        max_risk=max_risk,
-        min_liquidity=min_liquidity,
-        min_momentum=min_momentum,
-        min_popularity=min_popularity,
-        min_attention=min_attention,
-        min_opportunity=min_opportunity,
+        max_risk=
+            max_risk,
+
+        min_liquidity=
+            min_liquidity,
+
+        min_momentum=
+            min_momentum,
+
+        min_popularity=
+            min_popularity,
+
+        min_attention=
+            min_attention,
+
+        min_opportunity=
+            min_opportunity,
+
         max_data_age_minutes=
             max_data_age_minutes,
-        include_stale=False,
-        limit=limit,
-        db=db,
+
+        include_stale=
+            False,
+
+        limit=
+            limit,
+
+        db=
+            db,
     )
 
     compact = []
@@ -1323,6 +1353,10 @@ def watchlist_compact(
         "watchlist"
     ]:
         compact.append({
+            # ------------------------------------------
+            # TOKEN
+            # ------------------------------------------
+
             "symbol":
                 item["symbol"],
 
@@ -1390,8 +1424,11 @@ def watchlist_compact(
                 item["active_boosts"],
 
             # ------------------------------------------
-            # MARKET
+            # PRICE / MARKET
             # ------------------------------------------
+
+            "price_usd":
+                item["price_usd"],
 
             "liquidity_usd":
                 item["liquidity_usd"],
@@ -1418,6 +1455,16 @@ def watchlist_compact(
                 item[
                     "price_change_24h"
                 ],
+
+            # ------------------------------------------
+            # PAIR
+            # ------------------------------------------
+
+            "dex":
+                item["dex"],
+
+            "pair_address":
+                item["pair_address"],
 
             # ------------------------------------------
             # DATA QUALITY

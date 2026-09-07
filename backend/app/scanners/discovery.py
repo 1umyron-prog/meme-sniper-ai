@@ -1,5 +1,7 @@
 import httpx
 
+from backend.app.services.outcome_timing import utcnow
+
 
 LATEST_PROFILES_URL = (
     "https://api.dexscreener.com/token-profiles/latest/v1"
@@ -103,9 +105,11 @@ async def fetch_token_pairs(
         )
 
         try:
+            request_started_at = utcnow()
             response = await client.get(
                 primary_url
             )
+            observed_at = utcnow()
 
             response.raise_for_status()
 
@@ -116,6 +120,11 @@ async def fetch_token_pairs(
                 list,
             ):
                 primary_pairs = []
+
+            for pair in primary_pairs:
+                if isinstance(pair, dict):
+                    pair['_price_request_started_at'] = request_started_at
+                    pair['_price_observed_at'] = observed_at
 
         except Exception:
             primary_pairs = []
@@ -137,9 +146,11 @@ async def fetch_token_pairs(
         )
 
         try:
+            request_started_at = utcnow()
             response = await client.get(
                 fallback_url
             )
+            observed_at = utcnow()
 
             response.raise_for_status()
 
@@ -150,6 +161,11 @@ async def fetch_token_pairs(
                 list,
             ):
                 fallback_pairs = []
+
+            for pair in fallback_pairs:
+                if isinstance(pair, dict):
+                    pair['_price_request_started_at'] = request_started_at
+                    pair['_price_observed_at'] = observed_at
 
         except Exception:
             fallback_pairs = []

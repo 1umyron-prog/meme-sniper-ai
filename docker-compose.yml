@@ -10,14 +10,43 @@ services:
     depends_on:
       - postgres
       - redis
+
   scanner:
     build: .
     container_name: meme_scanner
-    command: python -m backend.app.workers.scanner_worker
-    depends_on:
-      - api
+    restart: unless-stopped
+    command: python -u -m backend.app.workers.scanner_worker
     env_file:
       - .env
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/app
+
+  signal_worker:
+    build: .
+    container_name: meme_signal_worker
+    restart: unless-stopped
+    command: python -u -m backend.app.workers.candidate_signal_worker
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
+    volumes:
+      - .:/app
+
+  outcome_worker:
+    build: .
+    container_name: meme_outcome_worker
+    restart: unless-stopped
+    command: python -u -m backend.app.workers.candidate_outcome_worker
+    env_file:
+      - .env
+    depends_on:
+      - postgres
+      - redis
     volumes:
       - .:/app
 
@@ -40,6 +69,7 @@ services:
     restart: unless-stopped
     ports:
       - "6379:6379"
+
 
 volumes:
   postgres_data:
