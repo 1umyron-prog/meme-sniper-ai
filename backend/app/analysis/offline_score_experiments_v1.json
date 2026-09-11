@@ -1,0 +1,14 @@
+{
+  "frozen_at_utc": "2026-09-07T04:27:26Z",
+  "hypotheses_sha256": "7d37188c6ad183db2799e2c0eb61779ff2f140998d50e3732dc262b5b17d7e32",
+  "protocol_sha256": "b85eafbc88aa033a61be89f1d7f7736fd8e490feff7196f003ea03674d9d8cd1",
+  "source_sha256": {
+    "backend/app/analysis/backtest_readiness.py": "c9d4437078cbf064f66d6fa52819687a3e7d0fb7b93ce85e765980fca4bb8ceb",
+    "backend/app/analysis/offline_score_experiments.py": "ef372ed29e7efd95280e379c2a2d84025281a77fd8b3c200b8fe6e451aad9b86",
+    "backend/app/main.py": "58f0483fdd63f85b252ad407470c08cb983e8a1ae9d25063e07718bf88a8829e",
+    "backend/app/services/backtest_summary_service.py": "8c13819136acfbf2ee43357c975b1a0740ef7e510a70355155b0573a578461e6",
+    "backend/app/services/candidate_signal_service.py": "d6dae46e921b70c52b4c718bd826028b5c9e52db465b098fa739a7817f8f347d",
+    "backend/app/services/outcome_timing.py": "8781a38b19e730a8e8040349cea0c5b856883bb3e7d082d32d3b2aac5421f9c0",
+    "backend/app/workers/candidate_signal_worker.py": "e2a0b1c57578d334db7663acbaf67cac06d8d2e62af28d255853fc439dc8346b"
+  }
+}
