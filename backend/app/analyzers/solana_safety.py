@@ -6,32 +6,51 @@ import httpx
 HELIUS_RPC_URL = "https://mainnet.helius-rpc.com/"
 
 
+class HeliusRPCError(RuntimeError):
+    """Safe to print: never includes request URLs or provider payloads."""
+
+
 async def helius_rpc(method: str, params: list):
     api_key = os.getenv("HELIUS_API_KEY")
 
     if not api_key:
         raise RuntimeError("HELIUS_API_KEY is not configured")
 
-    async with httpx.AsyncClient(timeout=30.0) as client:
-        response = await client.post(
-            HELIUS_RPC_URL,
-            params={"api-key": api_key},
-            json={
-                "jsonrpc": "2.0",
-                "id": 1,
-                "method": method,
-                "params": params,
-            },
-        )
+    try:
+        async with httpx.AsyncClient(timeout=30.0) as client:
+            response = await client.post(
+                HELIUS_RPC_URL,
+                params={"api-key": api_key},
+                json={
+                    "jsonrpc": "2.0",
+                    "id": 1,
+                    "method": method,
+                    "params": params,
+                },
+            )
+            response.raise_for_status()
+            data = response.json()
+    except httpx.HTTPStatusError as error:
+        # HTTPX's default exception text contains the credential-bearing URL.
+        raise HeliusRPCError(
+            f"Helius RPC HTTP {error.response.status_code}"
+        ) from None
+    except httpx.RequestError:
+        raise HeliusRPCError("Helius RPC transport failure") from None
+    except ValueError:
+        raise HeliusRPCError("Helius RPC returned invalid JSON") from None
 
-        response.raise_for_status()
-
-        data = response.json()
-
-        if "error" in data:
-            raise RuntimeError(str(data["error"]))
-
-        return data["result"]
+    if not isinstance(data, dict):
+        raise HeliusRPCError("Helius RPC returned an invalid response")
+    if "error" in data:
+        # Provider messages/data can echo credentials; retain only numeric codes.
+        error = data["error"]
+        code = error.get("code") if isinstance(error, dict) else None
+        suffix = f" (code {code})" if type(code) is int else ""
+        raise HeliusRPCError("Helius RPC provider error" + suffix)
+    if "result" not in data:
+        raise HeliusRPCError("Helius RPC response is missing result")
+    return data["result"]
 
 
 async def analyze_holder_concentration(
