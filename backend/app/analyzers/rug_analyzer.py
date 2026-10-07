@@ -18,6 +18,10 @@ def _number(value, default=0.0):
         return default
 
 
+def _dict(value):
+    return value if isinstance(value, dict) else {}
+
+
 def analyze_pair(pair: dict) -> RugAnalysis:
     """
     Analyze market-structure signals for a token pair.
@@ -31,20 +35,20 @@ def analyze_pair(pair: dict) -> RugAnalysis:
     """
 
     liquidity = _number(
-        pair.get("liquidity", {}).get("usd")
+        _dict(pair.get("liquidity")).get("usd")
     )
 
     volume = _number(
-        pair.get("volume", {}).get("h24")
+        _dict(pair.get("volume")).get("h24")
     )
 
-    txns = pair.get("txns", {}).get("h24", {})
+    txns = _dict(_dict(pair.get("txns")).get("h24"))
 
     buys = _number(txns.get("buys"))
     sells = _number(txns.get("sells"))
 
     price_change = _number(
-        pair.get("priceChange", {}).get("h24")
+        _dict(pair.get("priceChange")).get("h24")
     )
 
     score = 20
